@@ -13,11 +13,10 @@ const makeGif = (id: number): KlipyGif => ({
   slug: `gif-${id}`,
   title: `GIF ${id}`,
   file: {
-    xs: {
-      gif: { url: `https://cdn.example/${id}-xs.gif`, width: 160, height: 90, size: 25 }
+    hd: {
+      mp4: { url: `https://cdn.example/${id}-hd.mp4`, width: 498, height: 280, size: 300 }
     },
     sm: {
-      gif: { url: `https://cdn.example/${id}-sm.gif`, width: 320, height: 180, size: 100 },
       jpg: { url: `https://cdn.example/${id}-sm.jpg`, width: 320, height: 180, size: 5 }
     }
   }
@@ -32,7 +31,7 @@ it.effect('searches a trimmed query and answers with pagination', () => {
       searched = request
       return Effect.succeed({
         result: true,
-        data: { data: [], current_page: 2, per_page: 8, has_next: true }
+        data: { data: [makeGif(1)], current_page: 2, per_page: 50, has_next: true }
       })
     },
     trending: () => Effect.die(new Error('Unexpected trending request'))
@@ -58,92 +57,22 @@ it.effect('searches a trimmed query and answers with pagination', () => {
     assert.deepStrictEqual(searched, { customerId: '123', page: 2, query: 'cats' })
     assert.deepStrictEqual(answer, {
       inline_query_id: 'inline-1',
-      results: [],
-      cache_time: 0,
+      results: [
+        {
+          type: 'mpeg4_gif',
+          id: '1',
+          mpeg4_url: 'https://cdn.example/1-hd.mp4',
+          mpeg4_width: 498,
+          mpeg4_height: 280,
+          thumbnail_url: 'https://cdn.example/1-sm.jpg',
+          thumbnail_mime_type: 'image/jpeg',
+          title: 'GIF 1'
+        }
+      ],
+      cache_time: 300,
       is_personal: true,
       next_offset: '3'
     })
-  }).pipe(Effect.provide(TestLayer))
-})
-
-it.effect('does not launch media while an experiment command is incomplete', () => {
-  let answer: TelegramInlineAnswer | undefined
-  const klipy: KlipyShape = {
-    search: () => Effect.die(new Error('Unexpected search')),
-    trending: () => Effect.die(new Error('Unexpected trending request'))
-  }
-  const telegram: TelegramShape = {
-    authenticateWebhook: () => true,
-    sendStartMessage: () => Effect.die(new Error('Unexpected start message')),
-    answerInlineQuery: value => {
-      answer = value
-      return Effect.void
-    }
-  }
-  const TestLayer = Layer.merge(Layer.succeed(Klipy, klipy), Layer.succeed(Telegram, telegram))
-
-  return Effect.gen(function* () {
-    yield* handleInlineQuery({
-      id: 'inline-pending',
-      from: { id: 789 },
-      query: '!cold run-1 xs 1 1 cats',
-      offset: ''
-    })
-
-    assert.deepStrictEqual(answer, {
-      inline_query_id: 'inline-pending',
-      results: [],
-      cache_time: 0,
-      is_personal: true,
-      next_offset: ''
-    })
-  }).pipe(Effect.provide(TestLayer))
-})
-
-it.effect('runs a bounded rendition experiment on page one without pagination', () => {
-  let answer: TelegramInlineAnswer | undefined
-  const klipy: KlipyShape = {
-    search: request => {
-      assert.deepStrictEqual(request, { customerId: '789', page: 1, query: 'cats' })
-      return Effect.succeed({
-        result: true,
-        data: {
-          data: [makeGif(1), makeGif(2), makeGif(3), makeGif(4)],
-          current_page: 1,
-          per_page: 50,
-          has_next: true
-        }
-      })
-    },
-    trending: () => Effect.die(new Error('Unexpected trending request'))
-  }
-  const telegram: TelegramShape = {
-    authenticateWebhook: () => true,
-    sendStartMessage: () => Effect.die(new Error('Unexpected start message')),
-    answerInlineQuery: value => {
-      answer = value
-      return Effect.void
-    }
-  }
-  const TestLayer = Layer.merge(Layer.succeed(Klipy, klipy), Layer.succeed(Telegram, telegram))
-
-  return Effect.gen(function* () {
-    yield* handleInlineQuery({
-      id: 'inline-test',
-      from: { id: 789 },
-      query: '!test sm 2 2 cats ::go',
-      offset: '4'
-    })
-
-    assert.strictEqual(answer?.next_offset, '')
-    assert.strictEqual(answer?.results.length, 2)
-    assert.deepStrictEqual(
-      answer?.results.map(result => ({ id: result.id, url: result.gif_url })),
-      [
-        { id: 'test-reuse-sm-provider-2-2', url: 'https://cdn.example/2-sm.gif' },
-        { id: 'test-reuse-sm-provider-3-3', url: 'https://cdn.example/3-sm.gif' }
-      ]
-    )
   }).pipe(Effect.provide(TestLayer))
 })
 
@@ -155,7 +84,7 @@ it.effect('loads trending GIFs for an empty query and stops on the final page', 
       assert.deepStrictEqual(request, { customerId: '456', page: 1 })
       return Effect.succeed({
         result: true,
-        data: { data: [], current_page: 1, per_page: 8, has_next: false }
+        data: { data: [], current_page: 1, per_page: 50, has_next: false }
       })
     }
   }
@@ -180,7 +109,7 @@ it.effect('loads trending GIFs for an empty query and stops on the final page', 
     assert.deepStrictEqual(answer, {
       inline_query_id: 'inline-2',
       results: [],
-      cache_time: 0,
+      cache_time: 300,
       is_personal: true,
       next_offset: ''
     })

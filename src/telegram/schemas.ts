@@ -29,11 +29,11 @@ export const TelegramUpdate = Schema.Struct({
 export type TelegramUpdate = typeof TelegramUpdate.Type
 
 export const TelegramInlineResult = Schema.Struct({
-  type: Schema.Literal('gif'),
+  type: Schema.Literal('mpeg4_gif'),
   id: Schema.String,
-  gif_url: Schema.String,
-  gif_width: Schema.Number,
-  gif_height: Schema.Number,
+  mpeg4_url: Schema.String,
+  mpeg4_width: Schema.Number,
+  mpeg4_height: Schema.Number,
   thumbnail_url: Schema.String,
   thumbnail_mime_type: Schema.Literal('image/jpeg'),
   title: Schema.String

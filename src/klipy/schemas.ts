@@ -7,16 +7,13 @@ const KlipyMedia = Schema.Struct({
   size: Schema.Number
 })
 
-const KlipyGifVariant = Schema.Struct({ gif: KlipyMedia })
-const KlipySmallVariant = Schema.Struct({ gif: KlipyMedia, jpg: KlipyMedia })
-
 export const KlipyGif = Schema.Struct({
   id: Schema.Union([Schema.Number, Schema.String]),
   slug: Schema.String,
   title: Schema.String,
   file: Schema.Struct({
-    xs: KlipyGifVariant,
-    sm: KlipySmallVariant
+    hd: Schema.Struct({ mp4: KlipyMedia }),
+    sm: Schema.Struct({ jpg: KlipyMedia })
   })
 })
 
